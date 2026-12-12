@@ -338,4 +338,49 @@ if(!joinCode){ /* ================= ÉCRAN HÔTE ================= */
     const peer=new Peer();
     peer.on('error',e=>$('st').textContent='Connexion impossible ('+e.type+')');
     peer.on('open',id=>{myId=id;conn=peer.connect('rdf-'+joinCode.toUpperCase(),{reliable:true});
-      conn.on('open',()=>{conn.send({t:'join',name});app.innerHTML='<h1>Connecté ✔</h1><p>En attente du
+      conn.on('open',()=>{conn.send({t:'join',name});app.innerHTML='<h1>Connecté ✔</h1><p>En attente du début de la partie…</p>'});
+      conn.on('data',m=>{
+        if(m.t==='win'){endAt=0;app.innerHTML=winHTML(m);boom()}
+        else if(m.t==='w'){lockUntil=Date.now()+20000;if($('fm'))lockMsg()}
+        else if(m.t==='s'){draw(m)}
+      });
+      conn.on('close',()=>{if(!$('cv')&&!document.querySelector('.reveal'))app.innerHTML='<h1>Partie terminée</h1>'})});
+  };
+  window.L=l=>conn.send({t:'l',l});
+  window.G=()=>{const v=$('gs').value.trim();if(v){conn.send({t:'g',g:v});$('gs').value=''}};
+  function lockMsg(){
+    const r=Math.ceil((lockUntil-Date.now())/1000);
+    if(r>0){$('fm').textContent=`❌ Pas la bonne réponse. Patiente ${r} s…`;setTimeout(()=>{if($('fm'))lockMsg()},1000)}else $('fm').textContent='';
+  }
+  window.F=()=>{
+    const v=$('fs').value.trim();if(!v)return;
+    if(Date.now()<lockUntil)return lockMsg();
+    conn.send({t:'f',f:v});$('fs').value='';$('fm').textContent='Réponse envoyée…';
+  };
+  // chronomètre sur le téléphone
+  setInterval(()=>{
+    const f=$('tfill'),t=$('tnum');if(!f||!endAt)return;
+    const left=Math.max(0,(endAt-Date.now())/1000);
+    f.style.width=(left/TURN_TIME*100)+'%';f.className=left<6?'low':'';
+    if(t)t.textContent=Math.ceil(left);
+  },200);
+  function draw(s){
+    const keepF=$('fs')?$('fs').value:'',keepG=$('gs')?$('gs').value:'';
+    const mine=s.turnId===myId&&!s.over;
+    endAt=s.left!=null?Date.now()+s.left*1000:0;
+    const kb='ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(l=>{
+      const blocked=s.vowelDone&&VOW.includes(l);
+      return `<button onclick="L('${l}')" ${mine&&!blocked?'':'disabled'}>${l}</button>`}).join('');
+    app.innerHTML=`<div style="font-size:.6em;margin-top:10px">${board(s.mask)}</div>
+     ${s.left!=null?'<div class="tbar"><i id="tfill"></i></div><div id="tnum"></div>':''}
+     <p class="msg">${s.msg||''}</p>
+     <h2>${s.over?'Expression terminée':mine?'👉 À toi de jouer !':'Au tour de '+s.turnName}</h2>
+     ${mine?`<p class="hint">Une seule voyelle par tour${s.vowelDone?' : tu as déjà joué ta voyelle !':''}</p><div class="kb">${kb}</div><br><input id="gs" placeholder="Je résous l'expression…"><br><button onclick="G()">Résoudre l'expression</button>`:''}
+     <div>${scores(s.scores,s.over?null:s.turnId)}</div>
+     <div class="final"><h3>🎁 Tu as trouvé l'activité mystère ?</h3>
+      <input id="fs" placeholder="L'activité est…"><br><button onclick="F()">Proposer la réponse finale</button><p id="fm"></p></div>`;
+    $('fs').value=keepF;if($('gs'))$('gs').value=keepG;
+    if(Date.now()<lockUntil)lockMsg();
+  }
+}
+</script></body></html>
