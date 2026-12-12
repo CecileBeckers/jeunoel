@@ -175,4 +175,89 @@ if(!joinCode){ /* ================= ÉCRAN HÔTE ================= */
       if(FINAL_OK.some(a=>K(a)===K(String(m.f)))){
         p.score+=1000;phase='won';
         const w={t:'win',name:p.name,scores:list()};
-        
+        Object.values(players).forEach(x=>x.conn.open&&x.conn.send(w));
+        app.innerHTML=winHTML(w)+'<br><button onclick="location.reload()">Nouvelle partie</button><button onclick="toggleMusic()">🔊 Musique</button>';
+        boom();
+      }else{
+        msg=`${p.name} propose « ${String(m.f).slice(0,40)} » : ce n'est pas ça !`;
+        p.conn.send({t:'w'});sync();
+      }
+      return;
+    }
+    if(c.peer!==turnId()||revealed)return;
+    if(m.t==='l'){
+      const L=N(m.l);if(used.has(L)||!/^[A-Z]$/.test(L))return;used.add(L);
+      const n=[...cur().p].filter(ch=>N(ch)===L).length;
+      if(n){p.score+=100*n;msg=`${p.name} : ${L} ✔ (+${100*n})`;
+        if(complete()){p.score+=200;revealed=true;msg=`${p.name} complète l'expression ! (+200)`}}
+      else{msg=`${p.name} : pas de ${L}…`;nextTurn()}
+    }else if(m.t==='g'){
+      if(K(String(m.g))===K(cur().p)){p.score+=500;revealed=true;msg=`${p.name} a trouvé l'expression ! (+500)`}
+      else{msg=`${p.name} : mauvaise réponse…`;nextTurn()}
+    }
+    sync();
+  }
+  function sync(){
+    if(phase==='won')return;
+    if(!order.length){phase='lobby';return lobby()}
+    const s={t:'s',mask:mask(),used:[...used],turnId:turnId(),turnName:players[turnId()].name,scores:list(),msg,over:revealed};
+    Object.values(players).forEach(p=>p.conn.open&&p.conn.send(s));
+    app.innerHTML=`<div style="margin-top:30px">${board(s.mask)}</div>
+     <p class="msg">${msg||'Au tour de <b>'+s.turnName+'</b>'}</p>
+     <p>Lettres jouées : ${s.used.join(' ')||'—'}</p><div>${scores(s.scores,s.over?null:s.turnId)}</div><br>
+     <button onclick="reveal()" ${revealed?'disabled':''}>Révéler l'expression</button><button onclick="next()">Expression suivante ▶</button><button onclick="toggleMusic()">🔊 Musique</button>`;
+  }
+  // Démarrage avec diagnostic visible
+  app.innerHTML='<h1 class="title">🎅 Père Noël gâte la famille Beckers</h1><p id="st">Connexion en cours…</p>';
+  if(typeof Peer==='undefined'){
+    $('st').textContent="❌ Impossible de charger PeerJS (le site qui l'héberge est bloqué ou hors ligne).";
+  }else{
+    start();
+    setTimeout(()=>{if(phase==='lobby'&&!document.querySelector('.code')&&$('st'))
+      $('st').textContent="❌ Pas de réponse du serveur de connexion. Vérifiez Internet ou le réseau de l'école.";},10000);
+  }
+}else{ /* ================= ÉCRAN ÉQUIPE ================= */
+  let conn,myId,name='',lockUntil=0;
+  app.innerHTML=`<h1 class="title">🎅 Père Noël gâte la famille Beckers</h1><p>Partie <b>${joinCode.toUpperCase()}</b></p>
+   <input id="nm" placeholder="Nom de ton équipe" maxlength="20"><br><br><button onclick="join()">Rejoindre</button><p id="st"></p>`;
+  window.join=()=>{
+    name=$('nm').value.trim();if(!name)return;$('st').textContent='Connexion…';
+    if(typeof Peer==='undefined'){$('st').textContent='❌ Impossible de charger PeerJS.';return}
+    const peer=new Peer();
+    peer.on('error',e=>$('st').textContent='Connexion impossible ('+e.type+')');
+    peer.on('open',id=>{myId=id;conn=peer.connect('rdf-'+joinCode.toUpperCase(),{reliable:true});
+      conn.on('open',()=>{conn.send({t:'join',name});app.innerHTML='<h1>Connecté ✔</h1><p>En attente du début de la partie…</p>'});
+      conn.on('data',m=>{
+        if(m.t==='win'){app.innerHTML=winHTML(m);boom()}
+        else if(m.t==='w'){lockUntil=Date.now()+20000;if($('fm'))lockMsg()}
+        else if(m.t==='s'){draw(m)}
+      });
+      conn.on('close',()=>{if(!$('cv')&&!document.querySelector('.reveal'))app.innerHTML='<h1>Partie terminée</h1>'})});
+  };
+  window.L=l=>conn.send({t:'l',l});
+  window.G=()=>{const v=$('gs').value.trim();if(v){conn.send({t:'g',g:v});$('gs').value=''}};
+  function lockMsg(){
+    const r=Math.ceil((lockUntil-Date.now())/1000);
+    if(r>0){$('fm').textContent=`❌ Pas la bonne réponse. Patiente ${r} s…`;setTimeout(()=>{if($('fm'))lockMsg()},1000)}else $('fm').textContent='';
+  }
+  window.F=()=>{
+    const v=$('fs').value.trim();if(!v)return;
+    if(Date.now()<lockUntil)return lockMsg();
+    conn.send({t:'f',f:v});$('fs').value='';$('fm').textContent='Réponse envoyée…';
+  };
+  function draw(s){
+    const keepF=$('fs')?$('fs').value:'',keepG=$('gs')?$('gs').value:'';
+    const mine=s.turnId===myId&&!s.over;
+    const kb='ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(l=>`<button onclick="L('${l}')" ${mine&&!s.used.includes(l)?'':'disabled'}>${l}</button>`).join('');
+    app.innerHTML=`<div style="font-size:.6em;margin-top:10px">${board(s.mask)}</div>
+     <p class="msg">${s.msg||''}</p>
+     <h2>${s.over?'Expression terminée':mine?'👉 À toi de jouer !':'Au tour de '+s.turnName}</h2>
+     ${mine?`<div class="kb">${kb}</div><br><input id="gs" placeholder="Je résous l'expression…"><br><button onclick="G()">Résoudre l'expression</button>`:''}
+     <div>${scores(s.scores,s.over?null:s.turnId)}</div>
+     <div class="final"><h3>🎁 Tu as trouvé l'activité mystère ?</h3>
+      <input id="fs" placeholder="L'activité est…"><br><button onclick="F()">Proposer la réponse finale</button><p id="fm"></p></div>`;
+    $('fs').value=keepF;if($('gs'))$('gs').value=keepG;
+    if(Date.now()<lockUntil)lockMsg();
+  }
+}
+</script></body></html>
