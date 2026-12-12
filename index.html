@@ -5,22 +5,47 @@
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <style>
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:#1b1464;color:#fff;text-align:center;padding:16px}
-h1{margin:.2em}button{font-size:1.1em;padding:.6em 1em;border:0;border-radius:10px;background:#ffc312;color:#222;font-weight:700;cursor:pointer;margin:3px}
-button:disabled{opacity:.3}input{font-size:1.2em;padding:.5em;border-radius:10px;border:0;width:80%;max-width:300px}
-.tile{display:inline-block;width:2.2em;height:2.8em;line-height:2.8em;margin:3px;background:#fff;color:#1b1464;font-weight:800;font-size:1.6em;border-radius:6px}
-.tile.pu{background:none;color:#fff;width:.8em}.word{display:inline-block;margin:6px 14px;white-space:nowrap}
-.sc{display:inline-block;background:#3b32a8;border-radius:10px;padding:8px 16px;margin:4px}
-.sc.on{background:#ffc312;color:#222}.kb button{width:13%;min-width:40px;padding:.6em 0}.msg{min-height:1.5em;font-size:1.2em}
-.code{font-size:3em;letter-spacing:.2em;font-weight:800;color:#ffc312}
-.final{border-top:2px dashed #ffc312;margin-top:18px;padding-top:12px}.final button{background:#e84393;color:#fff}
-.win{font-size:2.6em;color:#ffc312;margin:.3em;animation:bounce 1s ease-in-out infinite}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family:system-ui,sans-serif;color:#fff;text-align:center;padding:40px 16px 90px;
+ background:linear-gradient(160deg,#0b3d2e 0%,#14532d 45%,#7f1d1d 100%) fixed}
+#app{position:relative;z-index:2}
+h1{margin:.2em;text-shadow:0 2px 6px rgba(0,0,0,.5)}
+h1.title{background:linear-gradient(90deg,#ffd166,#fff,#ffd166);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 3s linear infinite}
+@keyframes shine{to{background-position:-200% 0}}
+button{font-size:1.1em;padding:.6em 1em;border:2px solid #ffd166;border-radius:12px;background:linear-gradient(#e11d48,#9f1239);color:#fff;font-weight:700;cursor:pointer;margin:3px;box-shadow:0 3px 8px rgba(0,0,0,.4)}
+button:hover:not(:disabled){filter:brightness(1.15)}button:disabled{opacity:.3;cursor:default}
+input{font-size:1.2em;padding:.5em;border-radius:10px;border:2px solid #ffd166;width:80%;max-width:300px}
+.tile{display:inline-block;width:2.2em;height:2.8em;line-height:2.8em;margin:3px;background:#fffdf5;color:#b91c1c;font-weight:800;font-size:1.6em;border-radius:6px;border:2px solid #d4a017;box-shadow:0 3px 6px rgba(0,0,0,.4)}
+.tile.pu{background:none;border:0;box-shadow:none;color:#fff;width:.8em}
+.word{display:inline-block;margin:6px 14px;white-space:nowrap}
+.sc{display:inline-block;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.25);border-radius:12px;padding:8px 16px;margin:4px}
+.sc.on{background:#ffd166;color:#7f1d1d;font-weight:700;box-shadow:0 0 14px #ffd166}
+.kb button{width:13%;min-width:40px;padding:.6em 0}
+.msg{min-height:1.5em;font-size:1.2em}
+.code{font-size:3em;letter-spacing:.2em;font-weight:800;color:#ffd166;text-shadow:0 0 12px rgba(255,209,102,.6)}
+.final{border-top:2px dashed #ffd166;margin-top:18px;padding-top:12px}
+.final button{background:linear-gradient(#16a34a,#166534)}
+.win{font-size:2.6em;color:#ffd166;margin:.3em;animation:bounce 1s ease-in-out infinite}
 .reveal{font-size:2.4em;line-height:1.3;max-width:900px;margin:.4em auto;animation:pop 1.2s ease-out,glow 1.6s ease-in-out infinite alternate}
 @keyframes pop{0%{transform:scale(0) rotate(-12deg);opacity:0}60%{transform:scale(1.25) rotate(3deg);opacity:1}100%{transform:scale(1) rotate(0)}}
 @keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
-@keyframes glow{from{text-shadow:0 0 8px #ffc312,0 0 16px #e84393}to{text-shadow:0 0 24px #fff,0 0 40px #ffc312}}
+@keyframes glow{from{text-shadow:0 0 8px #ffd166,0 0 16px #e11d48}to{text-shadow:0 0 24px #fff,0 0 40px #ffd166}}
 #cv{position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:99}
-</style></head><body><div id="app"></div>
+#snow{position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:1}
+.lights{position:fixed;top:0;left:0;right:0;height:34px;display:flex;justify-content:space-around;z-index:3;pointer-events:none}
+.lights::before{content:'';position:absolute;top:2px;left:0;right:0;height:3px;background:#111}
+.lights span{display:block;margin-top:4px;width:13px;height:20px;border-radius:50% 50% 50% 50%/40% 40% 60% 60%;animation:blink 1.2s ease-in-out infinite alternate}
+@keyframes blink{from{opacity:.35;transform:scale(.9)}to{opacity:1;transform:scale(1.1)}}
+.deco{position:fixed;left:0;right:0;bottom:6px;display:flex;justify-content:space-around;font-size:2.4em;z-index:1;pointer-events:none}
+.deco span{display:inline-block;animation:bob 2.4s ease-in-out infinite}
+.deco span:nth-child(even){animation-delay:.8s}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+@media(max-width:700px){.deco{display:none}body{padding-bottom:30px}}
+</style></head><body>
+<div class="lights" id="lights"></div>
+<div class="deco"><span>🎄</span><span>⛄</span><span>🎁</span><span>🦌</span><span>🎄</span><span>🎁</span><span>⛄</span><span>🎄</span></div>
+<canvas id="snow"></canvas>
+<div id="app"></div>
 <script>
 // ===== À MODIFIER =====
 const FINAL_OK=["SÉANCE DE KARTING","UNE SÉANCE DE KARTING","KARTING","LE KARTING","DU KARTING","FAIRE DU KARTING","SÉANCE KARTING","FAIRE UNE SÉANCE DE KARTING","UNE COURSE DE KARTING","COURSE DE KARTING"];
@@ -45,160 +70,4 @@ const K=s=>N(s).replace(/[^A-Z]/g,'');
 const isL=c=>/[A-Z]/.test(N(c));
 const params=new URLSearchParams(location.search), joinCode=params.get('j');
 
-function board(mask){
-  return mask.split(' ').map(w=>'<span class="word">'+[...w].map(ch=>
-   isL(ch)||ch==='_'?`<span class="tile">${ch==='_'?'&nbsp;':ch}</span>`:`<span class="tile pu">${ch}</span>`).join('')+'</span>').join('');
-}
-function scores(list,turnId){
-  return list.map(p=>`<span class="sc ${p.id===turnId?'on':''}">${p.name} : <b>${p.score}</b></span>`).join('');
-}
-function winHTML(w){
-  return `<div class="win">🏁 ${w.name} a trouvé !</div><h1 class="reveal">🎅 ${WIN_MESSAGE} 🏎️</h1><div>${scores(w.scores,null)}</div>`;
-}
-// ---- Animation confettis + emojis de Noël ----
-function boom(){
-  const old=$('cv');if(old)old.remove();
-  const cv=document.createElement('canvas');cv.id='cv';document.body.appendChild(cv);
-  const ctx=cv.getContext('2d');
-  const W=cv.width=innerWidth,H=cv.height=innerHeight;
-  const cols=['#ffc312','#e84393','#12cbc4','#fff','#ff4d4d','#7bed9f'],em=['🎅','🎄','❄️','🎁','🏎️','⭐'];
-  const ps=[];
-  for(let i=0;i<260;i++){
-    const e=i%6===0;
-    ps.push({x:Math.random()*W,y:-Math.random()*H,vx:(Math.random()-.5)*3,vy:2+Math.random()*4,
-      s:e?26+Math.random()*20:6+Math.random()*8,c:cols[i%cols.length],r:Math.random()*6,vr:(Math.random()-.5)*.3,e:e?em[i%em.length]:null});
-  }
-  const t0=Date.now();
-  (function loop(){
-    ctx.clearRect(0,0,W,H);
-    ps.forEach(p=>{
-      p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;
-      if(p.y>H+40&&Date.now()-t0<12000){p.y=-30;p.x=Math.random()*W}
-      ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.r);
-      if(p.e){ctx.font=p.s+'px serif';ctx.fillText(p.e,0,0)}
-      else{ctx.fillStyle=p.c;ctx.fillRect(-p.s/2,-p.s/4,p.s,p.s/2)}
-      ctx.restore();
-    });
-    if(Date.now()-t0<16000)requestAnimationFrame(loop);else cv.remove();
-  })();
-}
-
-if(!joinCode){ /* ================= ÉCRAN HÔTE ================= */
-  let code,peer,players={},order=[],turn=0,ri=-1,used=new Set(),revealed=false,phase='lobby',msg='';
-  const puzzles=[...PUZZLES];
-  const music=new Audio('noel.mp3');music.loop=true;music.volume=0.4;
-  window.toggleMusic=()=>{music.paused?music.play().catch(()=>{}):music.pause()};
-  function start(){
-    code=Math.random().toString(36).slice(2,6).toUpperCase();
-    peer=new Peer('rdf-'+code);
-    peer.on('error',e=>{if(e.type==='unavailable-id')start();else $('st')&&($('st').textContent='Erreur réseau : '+e.type)});
-    peer.on('open',lobby);
-    peer.on('connection',c=>{
-      c.on('data',m=>handle(c,m));
-      c.on('close',()=>{if(phase==='won')return;delete players[c.peer];order=order.filter(i=>i!==c.peer);if(turn>=order.length)turn=0;phase==='lobby'?lobby():sync()});
-    });
-  }
-  function lobby(){
-    const url=location.href.split('?')[0].split('#')[0]+'?j='+code;
-    const q=qrcode(0,'M');q.addData(url);q.make();
-    app.innerHTML=`<h1>🎅 Père Noël gâte la famille Beckers</h1><p>Scannez le QR code ou allez sur<br><small>${url}</small></p>
-     <div style="background:#fff;display:inline-block;padding:10px;border-radius:10px">${q.createImgTag(7)}</div>
-     <div class="code">${code}</div><p id="st"></p>
-     <div>${Object.values(players).map(p=>`<span class="sc">${p.name}</span>`).join('')||'En attente des équipes…'}</div>
-     <button onclick="go()" ${order.length?'':'disabled'}>Commencer</button>`;
-  }
-  window.go=()=>{phase='play';music.play().catch(()=>{});next()};
-  window.next=()=>{ri=(ri+1)%puzzles.length;used=new Set();revealed=false;msg='';sync()};
-  window.reveal=()=>{revealed=true;msg='Expression révélée !';sync()};
-  const cur=()=>puzzles[ri];
-  const mask=()=>[...cur().p].map(ch=>!isL(ch)?ch:(revealed||used.has(N(ch))?ch:'_')).join('');
-  const complete=()=>!mask().includes('_');
-  const list=()=>order.map(id=>({id,name:players[id].name,score:players[id].score}));
-  const turnId=()=>order[turn];
-  function nextTurn(){turn=(turn+1)%order.length}
-  function handle(c,m){
-    if(m.t==='join'){players[c.peer]={name:String(m.name).slice(0,20)||'Équipe',score:0,conn:c};
-      if(!order.includes(c.peer))order.push(c.peer);phase==='lobby'?lobby():sync();return}
-    if(phase!=='play'||!players[c.peer])return;
-    const p=players[c.peer];
-    if(m.t==='f'){ // réponse finale, possible à tout moment
-      if(FINAL_OK.some(a=>K(a)===K(String(m.f)))){
-        p.score+=1000;phase='won';
-        const w={t:'win',name:p.name,scores:list()};
-        Object.values(players).forEach(x=>x.conn.open&&x.conn.send(w));
-        app.innerHTML=winHTML(w)+'<br><button onclick="location.reload()">Nouvelle partie</button><button onclick="toggleMusic()">🔊 Musique</button>';
-        boom();
-      }else{
-        msg=`${p.name} propose « ${String(m.f).slice(0,40)} » : ce n'est pas ça !`;
-        p.conn.send({t:'w'});sync();
-      }
-      return;
-    }
-    if(c.peer!==turnId()||revealed)return;
-    if(m.t==='l'){
-      const L=N(m.l);if(used.has(L)||!/^[A-Z]$/.test(L))return;used.add(L);
-      const n=[...cur().p].filter(ch=>N(ch)===L).length;
-      if(n){p.score+=100*n;msg=`${p.name} : ${L} ✔ (+${100*n})`;
-        if(complete()){p.score+=200;revealed=true;msg=`${p.name} complète l'expression ! (+200)`}}
-      else{msg=`${p.name} : pas de ${L}…`;nextTurn()}
-    }else if(m.t==='g'){
-      if(K(String(m.g))===K(cur().p)){p.score+=500;revealed=true;msg=`${p.name} a trouvé l'expression ! (+500)`}
-      else{msg=`${p.name} : mauvaise réponse…`;nextTurn()}
-    }
-    sync();
-  }
-  function sync(){
-    if(phase==='won')return;
-    if(!order.length){phase='lobby';return lobby()}
-    const s={t:'s',mask:mask(),used:[...used],turnId:turnId(),turnName:players[turnId()].name,scores:list(),msg,over:revealed};
-    Object.values(players).forEach(p=>p.conn.open&&p.conn.send(s));
-    app.innerHTML=`<div style="margin-top:30px">${board(s.mask)}</div>
-     <p class="msg">${msg||'Au tour de <b>'+s.turnName+'</b>'}</p>
-     <p>Lettres jouées : ${s.used.join(' ')||'—'}</p><div>${scores(s.scores,s.over?null:s.turnId)}</div><br>
-     <button onclick="reveal()" ${revealed?'disabled':''}>Révéler l'expression</button><button onclick="next()">Expression suivante ▶</button><button onclick="toggleMusic()">🔊 Musique</button>`;
-  }
-  start();
-}else{ /* ================= ÉCRAN ÉQUIPE ================= */
-  let conn,myId,name='',lockUntil=0;
-  app.innerHTML=`<h1>🎅 Père Noël gâte la famille Beckers</h1><p>Partie <b>${joinCode.toUpperCase()}</b></p>
-   <input id="nm" placeholder="Nom de ton équipe" maxlength="20"><br><br><button onclick="join()">Rejoindre</button><p id="st"></p>`;
-  window.join=()=>{
-    name=$('nm').value.trim();if(!name)return;$('st').textContent='Connexion…';
-    const peer=new Peer();
-    peer.on('error',e=>$('st').textContent='Connexion impossible ('+e.type+')');
-    peer.on('open',id=>{myId=id;conn=peer.connect('rdf-'+joinCode.toUpperCase(),{reliable:true});
-      conn.on('open',()=>{conn.send({t:'join',name});app.innerHTML='<h1>Connecté ✔</h1><p>En attente du début de la partie…</p>'});
-      conn.on('data',m=>{
-        if(m.t==='win'){app.innerHTML=winHTML(m);boom()}
-        else if(m.t==='w'){lockUntil=Date.now()+20000;if($('fm'))lockMsg()}
-        else if(m.t==='s'){draw(m)}
-      });
-      conn.on('close',()=>{if(!$('cv')&&!document.querySelector('.reveal'))app.innerHTML='<h1>Partie terminée</h1>'})});
-  };
-  window.L=l=>conn.send({t:'l',l});
-  window.G=()=>{const v=$('gs').value.trim();if(v){conn.send({t:'g',g:v});$('gs').value=''}};
-  function lockMsg(){
-    const r=Math.ceil((lockUntil-Date.now())/1000);
-    if(r>0){$('fm').textContent=`❌ Pas la bonne réponse. Patiente ${r} s…`;setTimeout(()=>{if($('fm'))lockMsg()},1000)}else $('fm').textContent='';
-  }
-  window.F=()=>{
-    const v=$('fs').value.trim();if(!v)return;
-    if(Date.now()<lockUntil)return lockMsg();
-    conn.send({t:'f',f:v});$('fs').value='';$('fm').textContent='Réponse envoyée…';
-  };
-  function draw(s){
-    const keepF=$('fs')?$('fs').value:'',keepG=$('gs')?$('gs').value:'';
-    const mine=s.turnId===myId&&!s.over;
-    const kb='ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(l=>`<button onclick="L('${l}')" ${mine&&!s.used.includes(l)?'':'disabled'}>${l}</button>`).join('');
-    app.innerHTML=`<div style="font-size:.6em;margin-top:10px">${board(s.mask)}</div>
-     <p class="msg">${s.msg||''}</p>
-     <h2>${s.over?'Expression terminée':mine?'👉 À toi de jouer !':'Au tour de '+s.turnName}</h2>
-     ${mine?`<div class="kb">${kb}</div><br><input id="gs" placeholder="Je résous l'expression…"><br><button onclick="G()">Résoudre l'expression</button>`:''}
-     <div>${scores(s.scores,s.over?null:s.turnId)}</div>
-     <div class="final"><h3>🎁 Tu as trouvé l'activité mystère ?</h3>
-      <input id="fs" placeholder="L'activité est…"><br><button onclick="F()">Proposer la réponse finale</button><p id="fm"></p></div>`;
-    $('fs').value=keepF;if($('gs'))$('gs').value=keepG;
-    if(Date.now()<lockUntil)lockMsg();
-  }
-}
-</script></body></html>
+// ---- Décor :
