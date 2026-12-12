@@ -10,7 +10,6 @@ h1{margin:.2em}button{font-size:1.1em;padding:.6em 1em;border:0;border-radius:10
 button:disabled{opacity:.3}input{font-size:1.2em;padding:.5em;border-radius:10px;border:0;width:80%;max-width:300px}
 .tile{display:inline-block;width:2.2em;height:2.8em;line-height:2.8em;margin:3px;background:#fff;color:#1b1464;font-weight:800;font-size:1.6em;border-radius:6px}
 .tile.pu{background:none;color:#fff;width:.8em}.word{display:inline-block;margin:6px 14px;white-space:nowrap}
-.cat{font-size:1.4em;color:#ffc312;margin:10px auto;max-width:900px;line-height:1.3}
 .sc{display:inline-block;background:#3b32a8;border-radius:10px;padding:8px 16px;margin:4px}
 .sc.on{background:#ffc312;color:#222}.kb button{width:13%;min-width:40px;padding:.6em 0}.msg{min-height:1.5em;font-size:1.2em}
 .code{font-size:3em;letter-spacing:.2em;font-weight:800;color:#ffc312}
@@ -21,29 +20,18 @@ button:disabled{opacity:.3}input{font-size:1.2em;padding:.5em;border-radius:10px
 // ===== À MODIFIER =====
 const FINAL="SÉANCE DE KARTING";
 const FINAL_OK=["SÉANCE DE KARTING","UNE SÉANCE DE KARTING","KARTING","LE KARTING","DU KARTING","FAIRE DU KARTING","SÉANCE KARTING","FAIRE UNE SÉANCE DE KARTING"];
-// c = devinette affichée, p = mot à découvrir
+// p = expression à découvrir (aucun indice affiché)
 const PUZZLES=[
- {c:"Plus on me sollicite, moins on a envie de rester sur place.",p:"ACCÉLÉRATEUR"},
- {c:"Je peux être tenu à deux mains ou lancé par-dessus un filet.",p:"VOLANT"},
- {c:"Je suis parfois le meilleur allié de ceux qui veulent aller vite.",p:"FREIN"},
- {c:"Je protège sans combattre et j'abrite sans être une maison.",p:"CASQUE"},
- {c:"Je suis la partie préférée de ceux qui détestent remonter la pente à pied.",p:"GLISSE"},
- {c:"Je donne de l'énergie sans jamais manger.",p:"ESSENCE"},
- {c:"Mon motif est celui d'un jeu de dames, mais on m'agite pour annoncer la fin.",p:"DAMIER"},
- {c:"Je dirige sans être chef et je maîtrise sans forcément commander.",p:"PILOTE"},
- {c:"Je suis un chemin où l'on ne vient pas toujours pour se promener.",p:"PISTE"},
- {c:"Je peux être limitée par la loi, mais tout le monde aime me dépasser.",p:"VITESSE"},
- {c:"Je transforme la lenteur en précipitation.",p:"ACCÉLÉRATION"},
- {c:"Je suis le début de quelque chose que l'on attend souvent avec impatience.",p:"DÉPART"},
- {c:"On m'espère le plus court possible, et on dit qu'on me bat.",p:"CHRONO"},
- {c:"Tout le monde me cherche, mais certains me rejoignent avant les autres.",p:"ARRIVÉE"},
- {c:"Je suis la ligne idéale que beaucoup cherchent à suivre.",p:"TRAJECTOIRE"},
- {c:"Je compte trois marches mais je ne mène nulle part : les meilleurs y montent pour être applaudis.",p:"PODIUM"},
- {c:"Je rassemble des adversaires qui veulent tous être les premiers.",p:"COMPÉTITION"},
- {c:"Je donne vie aux machines sans jamais avoir de cœur.",p:"MOTEUR"},
- {c:"Je permets de tenir bon quand tout semble vouloir glisser.",p:"ADHÉRENCE"},
- {c:"On m'actionne avec le pied, mais je ne suis pas une chaussure.",p:"PÉDALE"},
- {c:"Je suis la place que tout concurrent rêve d'occuper avant même de commencer.",p:"POLE POSITION"}
+ {p:"FAIRE CAVALIER SEUL"},
+ {p:"TENIR LA DISTANCE"},
+ {p:"ÊTRE SUR LA BONNE VOIE"},
+ {p:"GARDER SON SANG-FROID"},
+ {p:"ÊTRE DANS LES STARTING-BLOCKS"},
+ {p:"AVOIR UNE LONGUEUR D'AVANCE"},
+ {p:"À TOUTE ALLURE"},
+ {p:"À FOND LES MANETTES"},
+ {p:"QUE LE MEILLEUR GAGNE"},
+ {p:"ATTACHEZ VOS CEINTURES !"}
 ];
 // ======================
 const $=s=>document.getElementById(s), app=$('app');
@@ -87,7 +75,7 @@ if(!joinCode){ /* ================= ÉCRAN HÔTE ================= */
   }
   window.go=()=>{phase='play';next()};
   window.next=()=>{ri=(ri+1)%puzzles.length;used=new Set();revealed=false;msg='';sync()};
-  window.reveal=()=>{revealed=true;msg='Indice révélé !';sync()};
+  window.reveal=()=>{revealed=true;msg='Expression révélée !';sync()};
   const cur=()=>puzzles[ri];
   const mask=()=>[...cur().p].map(ch=>!isL(ch)?ch:(revealed||used.has(N(ch))?ch:'_')).join('');
   const complete=()=>!mask().includes('_');
@@ -116,10 +104,10 @@ if(!joinCode){ /* ================= ÉCRAN HÔTE ================= */
       const L=N(m.l);if(used.has(L)||!/^[A-Z]$/.test(L))return;used.add(L);
       const n=[...cur().p].filter(ch=>N(ch)===L).length;
       if(n){p.score+=100*n;msg=`${p.name} : ${L} ✔ (+${100*n})`;
-        if(complete()){p.score+=200;revealed=true;msg=`${p.name} complète le mot ! (+200)`}}
+        if(complete()){p.score+=200;revealed=true;msg=`${p.name} complète l'expression ! (+200)`}}
       else{msg=`${p.name} : pas de ${L}…`;nextTurn()}
     }else if(m.t==='g'){
-      if(N(String(m.g).trim())===N(cur().p)){p.score+=500;revealed=true;msg=`${p.name} a trouvé le mot ! (+500)`}
+      if(K(String(m.g))===K(cur().p)){p.score+=500;revealed=true;msg=`${p.name} a trouvé l'expression ! (+500)`}
       else{msg=`${p.name} : mauvaise réponse…`;nextTurn()}
     }
     sync();
@@ -127,12 +115,12 @@ if(!joinCode){ /* ================= ÉCRAN HÔTE ================= */
   function sync(){
     if(phase==='won')return;
     if(!order.length){phase='lobby';return lobby()}
-    const s={t:'s',cat:cur().c,mask:mask(),used:[...used],turnId:turnId(),turnName:players[turnId()].name,scores:list(),msg,over:revealed};
+    const s={t:'s',mask:mask(),used:[...used],turnId:turnId(),turnName:players[turnId()].name,scores:list(),msg,over:revealed};
     Object.values(players).forEach(p=>p.conn.open&&p.conn.send(s));
-    app.innerHTML=`<div class="cat">🧩 ${s.cat}</div><div>${board(s.mask)}</div>
+    app.innerHTML=`<div style="margin-top:30px">${board(s.mask)}</div>
      <p class="msg">${msg||'Au tour de <b>'+s.turnName+'</b>'}</p>
      <p>Lettres jouées : ${s.used.join(' ')||'—'}</p><div>${scores(s.scores,s.over?null:s.turnId)}</div><br>
-     <button onclick="reveal()" ${revealed?'disabled':''}>Révéler le mot</button><button onclick="next()">Devinette suivante ▶</button>`;
+     <button onclick="reveal()" ${revealed?'disabled':''}>Révéler l'expression</button><button onclick="next()">Expression suivante ▶</button>`;
   }
   start();
 }else{ /* ================= ÉCRAN ÉQUIPE ================= */
@@ -167,12 +155,12 @@ if(!joinCode){ /* ================= ÉCRAN HÔTE ================= */
     const keepF=$('fs')?$('fs').value:'',keepG=$('gs')?$('gs').value:'';
     const mine=s.turnId===myId&&!s.over;
     const kb='ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(l=>`<button onclick="L('${l}')" ${mine&&!s.used.includes(l)?'':'disabled'}>${l}</button>`).join('');
-    app.innerHTML=`<div class="cat">🧩 ${s.cat}</div><div style="font-size:.6em">${board(s.mask)}</div>
+    app.innerHTML=`<div style="font-size:.6em;margin-top:10px">${board(s.mask)}</div>
      <p class="msg">${s.msg||''}</p>
-     <h2>${s.over?'Mot terminé':mine?'👉 À toi de jouer !':'Au tour de '+s.turnName}</h2>
-     ${mine?`<div class="kb">${kb}</div><br><input id="gs" placeholder="Je résous la devinette…"><br><button onclick="G()">Résoudre</button>`:''}
+     <h2>${s.over?'Expression terminée':mine?'👉 À toi de jouer !':'Au tour de '+s.turnName}</h2>
+     ${mine?`<div class="kb">${kb}</div><br><input id="gs" placeholder="Je résous l'expression…"><br><button onclick="G()">Résoudre l'expression</button>`:''}
      <div>${scores(s.scores,s.over?null:s.turnId)}</div>
-     <div class="final"><h3>🏎️ Tu as trouvé l'activité mystère ?</h3>
+     <div class="final"><h3>🎁 Tu as trouvé l'activité mystère ?</h3>
       <input id="fs" placeholder="L'activité est…"><br><button onclick="F()">Proposer la réponse finale</button><p id="fm"></p></div>`;
     $('fs').value=keepF;if($('gs'))$('gs').value=keepG;
     if(Date.now()<lockUntil)lockMsg();
